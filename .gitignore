@@ -1,0 +1,9 @@
+/*
+!/.gitignore
+!/README.md
+!/agent-eval/
+__pycache__/
+*.pyc
+.env*
+*.key
+*.pem
