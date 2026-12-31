@@ -11,3 +11,7 @@ __pycache__/
 !/demo.py
 !/preflight.py
 !/requirements.txt
+!/toolkit.py
+!/examples/
+!/start.cmd
+!/ACCEPTANCE.md

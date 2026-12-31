@@ -151,6 +151,9 @@ def finish(args, prepared=None, metrics=None):
                 frozen[f'回收表/{i}-{j}.xlsx'] = (path,h)
     root = args.out or args.root.parent/'评测产出'/(('隔离验证-' if args.sandbox else '专项-')+digest(notes)[:16])
     root = root.resolve()
+    if args.sandbox and project.casefold()=='loona':
+        require(all(s['source'].drive.casefold()==root.drive.casefold() for s in sources.values()),
+                '离线归档使用相对路径，请将 --out 放在与任务快照相同的盘符下')
     if root.exists():
         record = tasks.unique_json(root/'交付清单.json')
         require(record['notes']==digest(notes) and record['sandbox']==args.sandbox,'请使用新交付目录')

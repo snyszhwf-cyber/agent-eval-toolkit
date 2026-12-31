@@ -25,14 +25,21 @@ def check_port(port):
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--local',action='store_true',help='增加本机 Eval 配置只读检查及 Main 端口检查')
 ap.add_argument('--port',type=int,default=4310)
+ap.add_argument('--synthetic',action='store_true')
 args=ap.parse_args()
 if sys.version_info<(3,11):sys.exit('请改用 Python 3.11 以上版本，优先选用 Codex 自带的 Python。')
 from importlib.util import find_spec
 for dep in ('PIL','openpyxl'):
     if not find_spec(dep):sys.exit('缺少 '+dep+'，请使用当前解释器执行 python -m pip install -r requirements.txt')
-if not (home/'评测资产库/版本/v1.1/文件指纹.json').is_file():
-    sys.exit('未找到授权题库 评测资产库/版本/v1.1。离线报告请运行 python demo.py')
-d=run('pool.py','评测资产库/版本/v1.1','audit')
+asset=home/'评测资产库/版本/v1.1'
+synthetic=args.synthetic or not (asset/'文件指纹.json').is_file()
+if synthetic:
+    from toolkit import library
+    space=TemporaryDirectory(prefix='synthetic-check-')
+    asset=Path(space.name)/'demo'/'v1'
+    library(asset)
+    print('未加载授权项目题库，使用合成数据。')
+d=run('pool.py',asset,'audit')
 print('题库校验通过',d['count'],'条，',d['families'],'个故事')
 print('飞书 CLI', '可用，未验证账号权限' if shutil.which('lark-cli') else '未找到，不影响本地评分')
 repo=home.parent/'cortex-eval'
@@ -45,9 +52,9 @@ with TemporaryDirectory(prefix='agent-eval-check-') as temp:
         total=1,smoke=None,mode='standard',human='planned',allow_synthetic=False,
         groups=[dict(tag='接话节奏',focus='及时收尾',good='好，路上小心！',bad='再聊五分钟吧。',count=1,multi=0)])
     (td/'design.json').write_text(json.dumps(cfg,ensure_ascii=False),encoding='utf8')
-    row=['CHAT-ZH-034','接话节奏','基础','','','','先这样','简短道别让用户赶车','虽道别却额外给长串叮嘱','继续要求用户聊天']
+    row=['SIM-2-0-0' if synthetic else 'CHAT-ZH-034','接话节奏','基础','','','','先这样','简短道别让用户赶车','虽道别却额外给长串叮嘱','继续要求用户聊天']
     (td/'test.tsv').write_text('\t'.join('id tag level scene story dialogue cue high mid low'.split())+'\n'+'\t'.join(row)+'\n',encoding='utf8')
-    r=run('prepare.py','--root',td/'tasks','draft','offline-example',td/'design.json',td/'test.tsv','--sheet')
+    r=run('prepare.py','--library',asset,'--root',td/'tasks','draft','offline-example',td/'design.json',td/'test.tsv','--sheet')
     if r['stage']!='review_pending' or not list((td/'tasks').rglob('*.xlsx')):sys.exit('离线验证未生成预期审核材料。')
     print('离线组卷、评分标准、Cortex 导入格式解析和 Excel 审核表生成通过。')
 if args.local:
@@ -57,4 +64,3 @@ if args.local:
     print('Main 默认端口 8080', '有监听' if check_port(8080) else '未发现监听，请确认实际服务。')
     print('Eval 默认数据库', '存在' if (repo/'.cortex-eval/db/cortex-eval.sqlite3').is_file() else '未发现，请核实实际数据库路径。')
 print('未发送任何测试题，未调用模型，未写入 Eval 或飞书。实际部署、模型连通性与权限需另核。')
-

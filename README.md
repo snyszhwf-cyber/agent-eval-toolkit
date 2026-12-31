@@ -1,45 +1,48 @@
 # Agent Eval Toolkit
 
-面向对话 Agent 的专项评测工具。支持设计测试题和判分标准、组卷、执行、盲评校准与结果分析。
+在 Codex 中设计对话专项评测，使用 Cortex Eval 取答和评分，再复核问题、生成报告和归档。首次体验可用合成数据，全程留在本机。
 
-## 快速开始
+## 一分钟体验
 
-在项目根目录让 Codex 读取 [SKILL.md](agent-eval/SKILL.md)，例如：
+Windows 解压后双击 **start.cmd**。它优先使用 Codex 自带 Python，也可以直接在项目根目录用 Python 3.11+ 执行以下命令，无需安装第三方包。
 
-> 请使用 agent-eval 设计 5 道澄清意图测试题，给出逐题评分标准。仅设计，不执行。
+    python -X utf8 toolkit.py --sample-joint
 
-[执行说明](agent-eval/references/execute.md)介绍了如何对接 Cortex Eval。真实运行前请核实本地服务、权限、预算和数据使用范围。文档中的原工作区预授权不适用于其他用户或环境。
+打开新建的 demo-*/H1.html 和 H2.html。H1 使用本地关键词规则，H2 追加模拟人评分。每次使用新目录，另有 Markdown、CSV、飞书 XML 预览和快照。已安装 openpyxl 时还会生成 Excel。不会调用模型、修改业务数据或发布文档。demo.py 保留最初的四题静态示例。
 
-本仓库只包含可迁移的 Skill。项目题库、真实对话、任务记录、凭证及飞书交付配置需在本地单独管理。
+也可以直接把这段话交给 Codex。
 
-## 首次使用
+> 读取 agent-eval/SKILL.md，使用离线演示跑 10 题共情，生成 H1、H2 两版，解释一条分歧并给我看板链接。
 
-在仓库根目录使用 Python 3.11 或以上版本。Windows 可使用 Codex 自带的 Python。下列命令均在仓库根目录运行。
+## 换题、盲评和回放
 
-### 只看报告，无需账号和题库
+examples/topics.json 提供共情、意图澄清和自然收尾，每组 6 个模板与 10 个场景组合。每次从一个专项抽取 1–60 题，--seed 可改变抽题顺序。演示使用正式题库校验、抽题、输入组卷、补评资格判断、报告校验和渲染模块。取答由输入指纹选择模板，规则分为两个关键词的命中数。演示分数不代表模型能力。
 
-    python -X utf8 demo.py
+    python -X utf8 toolkit.py --topic 共情 --count 60 --repair
+    python -X utf8 toolkit.py --topic 意图澄清 --count 20 --blind
+    python -X utf8 toolkit.py --topic 自然收尾 --count 45
 
-打开新建的 demo-*/H1.html 和 H2.html，另有 Markdown 版。4 条合成对话使用预设回复、机评分和人评分，调用正式的报告校验与渲染模块。H1 展示纯机评，H2 展示人机分歧。演示不执行模型取答、真实评分或人工表格回收。
+- --repair 模拟首题裁判超时，检查补评预算并沿用原回复。snapshot.json 保存事件记录。
+- --blind 只把 blind.csv 给评分人。E 列填写整数 0、1、2，保留其余列和 UTF-8 CSV 格式。执行终端打印的回收命令获得 H2。快照含机评分，请勿发给盲评人。
+- 回放时使用下面的命令，将路径替换为真实目录。仅接收自己生成的合成快照。完整性校验只能检测意外改动。
 
-### 离线回归
+    python -X utf8 toolkit.py --replay "demo-示例/snapshot.json"
+    python -X utf8 toolkit.py --replay "demo-示例/snapshot.json" --form "demo-示例/blind.csv"
 
-    python -m pip install -r requirements.txt
-    python -X utf8 -m unittest discover -s checks/phase5
+## 正式环境
 
-覆盖报告、H2 统计、飞书草稿与交付校验，不向飞书发布。这里只包含原验收中的部分测试。
+1. 将完整的 cortex-eval 源码与本仓库并排放置，按该项目说明安装依赖。Windows 使用 Codex 表格运行时，非默认位置用 AGENT_EVAL_NODE_HOME 指向含 bin 和 node_modules/@oai/artifact-tool 的 Node 目录。
+2. 使用相同的 Python 解释器执行下面两条命令。自检会在临时目录用合成题库试组一题，验证实际 Cortex 导入格式及 Excel 审核表。没有 Cortex 的电脑仍可使用前面的演示。
 
-### 接入授权项目
+        python -m pip install -r requirements.txt
+        python -X utf8 preflight.py --synthetic
 
-1. 使用与本项目并排的 cortex-eval 完整源码，按该项目说明安装依赖。正式实跑还要准备可用的本地数据库、Cortex Main、取答端点、裁判与独立复核环境。
-2. 经项目授权后将完整的 v1.1 题库放在本仓库的 评测资产库/版本/v1.1/，目录下应有文件指纹.json。内部试用包的 v1.1-internal379 属于另一版本，不要改名替代。题库和凭证不提交 Git。
-3. Excel 依赖 Codex 自带的 Node 和 @oai/artifact-tool。非默认位置用 AGENT_EVAL_NODE_HOME 指向含 bin 和 node_modules 的 Node 运行时目录。飞书交付另需 lark-cli 和本人授权。
-4. 运行下面第一条命令，核验题库、试组一题并生成临时 Excel。第二条额外只读检查本机 Eval 配置、Main 端口和数据库。可用 --port 指定 Eval 端口。端口可达无法证明模型身份或授权有效。
+3. 获得授权后将完整 v1.1 题库放到 评测资产库/版本/v1.1/，应含文件指纹.json。v1.1-internal379 是另一版本，请勿改名替代。启动本机 Eval、Main，配置实际取答端点、裁判、数据库和独立复核环境。飞书交付另需本人授权的 lark-cli。运行下面的只读自检。若显示使用合成数据，项目题库仍未接入。端口可达不能证明模型可用。
 
-    python -X utf8 preflight.py
+        python -X utf8 preflight.py --local
 
-    python -X utf8 preflight.py --local
+4. 在 Codex 中读取 [Skill](agent-eval/SKILL.md) 和 [执行说明](agent-eval/references/execute.md)。核对模型、服务方、预算、题目、审核和接收范围后再授权。首次建议使用下方请求。
 
-### 实跑验收顺序
+> 先检查本机实际部署与题库。准备 6 题自然口语化专项，选 H2，先 5 题后 1 题。独立复核后列出模型、裁判、外发数据、调用上限和费用风险，等我确认。只交付本地，不发布飞书。
 
-让 Codex 读取 agent-eval/SKILL.md，先准备一个 6 题专项，首批 5 题、后续 1 题。先核实模型、接收方、用量与审核结果，再由本机用户授权。H1 检查实际回复、分数与报告是否逐题对应。H2 用独立任务检查盲评表、填写回收、人机分歧和报告。异常恢复需在隔离环境注入故障并核对调用次数。飞书交付需单独授权，核对文档回读和本地报告。历史回放另需原任务快照和相应数据库。以上步骤均不由 demo.py 或 preflight.py 自动执行。
+正式 H2 使用 Excel 盲评表，按表内判据评分，原名保存回收。历史任务回放需要原始快照、相应数据库与匹配的复核记录。使用 execute.py auto --offline，输出目录应与任务同盘。禁止复制旧授权或凭证。详见 [验收范围与复测方法](ACCEPTANCE.md)。
