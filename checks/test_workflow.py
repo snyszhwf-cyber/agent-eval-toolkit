@@ -49,6 +49,9 @@ class Workflow(unittest.TestCase):
         t.table(form,t.HEADER,lines[::-1])
         t.report(self.out,a,form)
         self.assertIn('有效配对 20/20',(self.out/'H2.md').read_text(encoding='utf8'))
+        text=(self.out/'H2.md').read_text(encoding='utf8')
+        self.assertNotIn('产品口径',text)
+        self.assertIn('待复核',text)
         for i,bad in enumerate((lines[:-1],lines+[lines[0]],lines[1:]+[lines[0][:4]+['3']],
                                 lines[1:]+[[lines[0][0],'修改']+lines[0][2:]])):
             path=self.out/f'bad{i}.csv'

@@ -145,7 +145,7 @@ def report(out,archive,form=None):
         if 'audit' in item:
             item.update(audit=spec['rule'],ideal='参考改写：'+spec['answers'][2],retest='换一种表达重测')
         if 'cause' in item:
-            item.update(cause='产品口径')
+            item.update(cause='待复核')
     finish.validate(data,notes)
     project='合成演示 · '+mode+(' · 模拟人评' if form and form.name=='simulated-human.csv' else '')
     view=analyze.workbook_inputs(data,notes,project)
@@ -160,7 +160,7 @@ def report(out,archive,form=None):
         delivery.standard_content(doc,view,notes,delivery.overview_text(data),out,Path('H1.xml'))
     ET.ElementTree(doc).write(out/(mode+'.xml'),encoding='utf-8')
     records=[line[:4]+[r['judge'],r['human'],r['reason']] for line,r in zip(blind(rows),rows)]
-    header=HEADER[:4]+['规则分','人评分','依据']
+    header=HEADER[:4]+['规则分','模拟人评分' if '模拟人评' in project else '人评分','依据']
     table(out/(mode+'.csv'),header,records)
     try:
         from openpyxl import Workbook

@@ -32,7 +32,9 @@ from importlib.util import find_spec
 for dep in ('PIL','openpyxl'):
     if not find_spec(dep):sys.exit('缺少 '+dep+'，请使用当前解释器执行 python -m pip install -r requirements.txt')
 asset=home/'评测资产库/版本/v1.1'
-synthetic=args.synthetic or not (asset/'文件指纹.json').is_file()
+synthetic=args.synthetic
+if not synthetic and not (asset/'文件指纹.json').is_file():
+    sys.exit('未找到授权题库 v1.1 的文件指纹。仅验证演示环境时请显式添加 --synthetic。')
 if synthetic:
     from toolkit import library
     space=TemporaryDirectory(prefix='synthetic-check-')
@@ -61,6 +63,10 @@ if args.local:
     cfg=run('execute.py','--port',args.port,'configs')
     print('Eval 配置可读，取答端点',sum(c.get('kind')=='ENDPOINT' for c in cfg),'个，裁判',sum(c.get('kind')=='LLM' for c in cfg),'个。')
     print('本地 router-v1 适配端点', '已找到' if any(c.get('adapter')=='router-v1' for c in cfg) else '未找到，另核对是否使用直连。')
-    print('Main 默认端口 8080', '有监听' if check_port(8080) else '未发现监听，请确认实际服务。')
-    print('Eval 默认数据库', '存在' if (repo/'.cortex-eval/db/cortex-eval.sqlite3').is_file() else '未发现，请核实实际数据库路径。')
+    main_ready=check_port(8080)
+    db_ready=(repo/'.cortex-eval/db/cortex-eval.sqlite3').is_file()
+    print('Main 默认端口 8080', '有监听' if main_ready else '未发现监听，请确认实际服务。')
+    print('Eval 默认数据库', '存在' if db_ready else '未发现，请核实实际数据库路径。')
+    if not all(any(c.get('kind')==kind for c in cfg) for kind in ('LLM','ENDPOINT')) or not main_ready or not db_ready:
+        sys.exit('默认本机环境缺项，请核对上方配置、端口和数据库。')
 print('未发送任何测试题，未调用模型，未写入 Eval 或飞书。实际部署、模型连通性与权限需另核。')

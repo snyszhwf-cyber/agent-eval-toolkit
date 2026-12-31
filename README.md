@@ -37,7 +37,7 @@ examples/topics.json 提供共情、意图澄清和自然收尾，每组 6 个�
         python -m pip install -r requirements.txt
         python -X utf8 preflight.py --synthetic
 
-3. 获得授权后将完整 v1.1 题库放到 评测资产库/版本/v1.1/，应含文件指纹.json。v1.1-internal379 是另一版本，请勿改名替代。启动本机 Eval、Main，配置实际取答端点、裁判、数据库和独立复核环境。飞书交付另需本人授权的 lark-cli。运行下面的只读自检。若显示使用合成数据，项目题库仍未接入。端口可达不能证明模型可用。
+3. 获得授权后将完整 v1.1 题库放到 评测资产库/版本/v1.1/，应含文件指纹.json。v1.1-internal379 是另一版本，请勿改名替代。启动本机 Eval、Main，配置实际取答端点、裁判、数据库和独立复核环境。飞书交付另需本人授权的 lark-cli。运行下面的只读自检。未显式指定 --synthetic 时缺少授权题库会停止。--local 检查默认 Main 端口、数据库、取答端点和裁判配置，缺项时返回失败。端口可达不能证明模型可用。
 
         python -X utf8 preflight.py --local
 
